@@ -5,7 +5,7 @@ import confetti from 'canvas-confetti';
 import { toPng } from 'html-to-image';
 import JsBarcode from 'jsbarcode';
 import { BuilderPassData } from '../types';
-import customQrImage from '../assets/images/custom_qr_code_1786625894515.jpg';
+import customQrImage from '../../assets/qrcode_385520149_fbf81f5a94c7b2f68bae1c5cb4dff534.png';
 import palmSceneImage from '../assets/images/WhatsApp Image 2026-08-12 at 10.59.52 PM.jpeg';
 
 const BarcodeSvg: React.FC<{ value: string }> = ({ value }) => {
