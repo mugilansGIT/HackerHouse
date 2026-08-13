@@ -10,6 +10,7 @@ import {
   Zap,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { toPng } from 'html-to-image';
 import JsBarcode from 'jsbarcode';
 import { BuilderPassData } from '../types';
 import customQrImage from '../../assets/qrcode_385520149_fbf81f5a94c7b2f68bae1c5cb4dff534.png';
@@ -307,90 +308,17 @@ export const PassResultPage: React.FC<PassResultPageProps> = ({
   };
 
   // ---------------------------------------------------------
-  // SVG / CANVAS DOWNLOAD (deterministic across localhost + Vercel)
+  // DOWNLOAD PNG
   // ---------------------------------------------------------
 
-  const escapeXml = (value: string) =>
-    value
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&apos;');
-
-  const buildPassExportSvg = () => {
-    const safeFullName = escapeXml(passData.fullName || 'Builder');
-    const safeStackRole = escapeXml(passData.stackRole || 'Builder');
-    const safeBuilderClass = escapeXml(passData.builderClass || 'WAVE');
-    const safeTicketId = escapeXml(passData.ticketId || 'HH-GOA-2026-842');
-    const safePhotoUrl = escapeXml(passData.photoUrl || '');
-
-    const frameOnly = viewMode === 'FRAME';
-    const idOnly = viewMode === 'IDCARD';
-    const frameX = 220;
-    const frameY = 200;
-    const cardX = 930;
-    const cardY = 180;
-
-    const frameMarkup = `
-      <g transform="translate(${frameX}, ${frameY})">
-        <circle cx="240" cy="240" r="252" fill="none" stroke="#f7db2d" stroke-width="20"/>
-        <circle cx="240" cy="240" r="236" fill="none" stroke="#f59e0b" stroke-width="10"/>
-        <circle cx="240" cy="240" r="220" fill="#0b3d2d"/>
-        <circle cx="240" cy="240" r="188" fill="#0b0f12" stroke="#142d2a" stroke-width="10"/>
-        ${
-          safePhotoUrl
-            ? `<image href="${safePhotoUrl}" x="52" y="52" width="376" height="376" preserveAspectRatio="xMidYMid slice" clip-path="url(#clipCircle)" />`
-            : `<circle cx="240" cy="240" r="188" fill="#122b23"/>`
-        }
-        <defs>
-          <clipPath id="clipCircle">
-            <circle cx="240" cy="240" r="188"/>
-          </clipPath>
-        </defs>
-        <text x="240" y="500" text-anchor="middle" fill="#f7db2d" font-size="38" font-weight="900" font-family="monospace" letter-spacing="2">GOA 2026 • BUILDER BY THE BEACH</text>
-      </g>
-    `;
-
-    const cardMarkup = `
-      <g transform="translate(${cardX}, ${cardY})">
-        <rect x="0" y="0" width="470" height="540" rx="28" fill="#fdfbf7" stroke="#08351f" stroke-width="5"/>
-        <rect x="0" y="0" width="470" height="88" rx="28" fill="#fdfbf7"/>
-        <text x="28" y="38" fill="#06331e" font-size="28" font-weight="900" font-family="Georgia, serif" letter-spacing="1">HACKER HOUSE</text>
-        <rect x="318" y="18" width="130" height="26" rx="8" fill="#ff1493"/>
-        <text x="340" y="37" fill="#ffffff" font-size="12" font-weight="700" font-family="sans-serif">GOA 2026</text>
-        <rect x="330" y="52" width="112" height="22" rx="8" fill="#eff6ff"/>
-        <text x="386" y="68" text-anchor="middle" fill="#065f46" font-size="10" font-weight="700" font-family="monospace">${safeTicketId}</text>
-        <rect x="24" y="104" width="422" height="200" rx="20" fill="#e5e7eb" stroke="#cbd5e1" stroke-width="2"/>
-        ${
-          safePhotoUrl
-            ? `<image href="${safePhotoUrl}" x="24" y="104" width="422" height="200" preserveAspectRatio="xMidYMid slice"/>`
-            : `<rect x="24" y="104" width="422" height="200" fill="#d1d5db"/>`
-        }
-        <text x="30" y="360" fill="#0f172a" font-size="26" font-weight="900" font-family="Arial, sans-serif">${safeFullName}</text>
-        <text x="30" y="390" fill="#4b5563" font-size="14" font-weight="700" font-family="monospace">STACK / ROLE</text>
-        <text x="30" y="412" fill="#0f172a" font-size="18" font-weight="800" font-family="Arial, sans-serif">${safeStackRole}</text>
-        <text x="30" y="450" fill="#4b5563" font-size="14" font-weight="700" font-family="monospace">BUILDER CLASS</text>
-        <rect x="30" y="462" width="160" height="36" rx="14" fill="#ff1493"/>
-        <text x="110" y="485" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="900" font-family="Arial, sans-serif">👑 ${safeBuilderClass}</text>
-        <line x1="30" y1="514" x2="440" y2="514" stroke="#d1d5db" stroke-width="2"/>
-        <rect x="30" y="522" width="300" height="38" fill="transparent"/>
-      </g>
-    `;
-
-    return `
-      <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
-        <rect width="1600" height="1000" fill="#084228"/>
-        <g>
-          ${frameOnly ? frameMarkup : ''}
-          ${idOnly ? cardMarkup : ''}
-          ${viewMode === 'BOTH' ? `${frameMarkup}${cardMarkup}` : ''}
-        </g>
-      </svg>
-    `;
-  };
-
   const handleDownloadPNG = async () => {
+    const element = exportTargetRef.current ?? fullPageRef.current;
+
+    if (!element) {
+      console.error('No export target found');
+      return;
+    }
+
     const safeName = (passData.fullName || 'Builder')
       .trim()
       .replace(/\s+/g, '-');
@@ -407,48 +335,106 @@ export const PassResultPage: React.FC<PassResultPageProps> = ({
     setIsDownloading(true);
 
     try {
-      const svgMarkup = buildPassExportSvg();
-      const svgBlob = new Blob([svgMarkup], {
-        type: 'image/svg+xml;charset=utf-8',
+      // -------------------------------------------------------
+      // IMPORTANT:
+      // Add export class before capturing.
+      // This disables animations/transitions.
+      // -------------------------------------------------------
+
+      element.classList.add('exporting');
+
+      // Freeze all motion and transform-driven layout before capture.
+      // This prevents Vercel from exporting a page mid-animation, which
+      // is the main cause of render drift between local and production.
+      const motionNodes = element.querySelectorAll(
+        'div, img, svg, button, header, main, footer'
+      );
+
+      motionNodes.forEach((node) => {
+        const htmlNode = node as HTMLElement;
+        htmlNode.style.transform = 'none';
+        htmlNode.style.transition = 'none';
+        htmlNode.style.animation = 'none';
+        htmlNode.style.opacity = '1';
       });
-      const svgUrl = URL.createObjectURL(svgBlob);
 
-      const image = new Image();
-      image.crossOrigin = 'anonymous';
+      // Force browser to apply the class
+      void element.offsetHeight;
 
-      await new Promise<void>((resolve, reject) => {
-        image.onload = () => resolve();
-        image.onerror = () => reject(new Error('Export image failed to load'));
-        image.src = svgUrl;
+      // -------------------------------------------------------
+      // 1. Wait for fonts
+      // -------------------------------------------------------
+
+      await waitForFonts();
+
+      // -------------------------------------------------------
+      // 2. Wait for images
+      // -------------------------------------------------------
+
+      await waitForImages(element);
+
+      // -------------------------------------------------------
+      // 3. Wait for browser layout + barcode + repaint
+      // -------------------------------------------------------
+
+      await waitForRender();
+
+      // -------------------------------------------------------
+      // 4. Force another layout calculation
+      // -------------------------------------------------------
+
+      void element.offsetHeight;
+
+      // -------------------------------------------------------
+      // 5. Generate PNG
+      // -------------------------------------------------------
+
+      const dataUrl = await toPng(element, {
+        cacheBust: true,
+        pixelRatio: 2,
+        backgroundColor: '#084228',
+        width: Math.max(element.scrollWidth, 1100),
+        height: Math.max(element.scrollHeight, 700),
+        skipAutoScale: true,
+
+        filter: (node) => {
+          if (
+            node instanceof HTMLElement &&
+            node.getAttribute('data-no-export') === 'true'
+          ) {
+            return false;
+          }
+
+          return true;
+        },
       });
 
-      const canvas = document.createElement('canvas');
-      canvas.width = 1600;
-      canvas.height = 1000;
+      // -------------------------------------------------------
+      // 6. Download
+      // -------------------------------------------------------
 
-      const ctx = canvas.getContext('2d');
-
-      if (!ctx) {
-        throw new Error('Canvas context unavailable');
-      }
-
-      ctx.fillStyle = '#084228';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-      const dataUrl = canvas.toDataURL('image/png');
       const link = document.createElement('a');
+
       link.download = fileName;
       link.href = dataUrl;
+
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
 
-      URL.revokeObjectURL(svgUrl);
     } catch (err) {
-      console.error('Error generating pass export:', err);
-      alert('Unable to generate pass image. Please try again.');
+      console.error(
+        'Error generating screenshot pass image:',
+        err
+      );
+
+      alert(
+        'Unable to generate full screen screenshot download. Please try again.'
+      );
     } finally {
+      // Always remove export mode
+      element.classList.remove('exporting');
+
       setIsDownloading(false);
     }
   };
