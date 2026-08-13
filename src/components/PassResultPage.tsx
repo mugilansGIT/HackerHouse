@@ -269,10 +269,8 @@ export const PassResultPage: React.FC<PassResultPageProps> = ({
     }
 
     try {
-      // Wait for all fonts currently known by the browser
       await document.fonts.ready;
 
-      // Explicitly request the fonts used by this project
       await Promise.all([
         document.fonts.load('900 24px "Bodoni Moda"'),
         document.fonts.load('700 16px "Rozha One"'),
@@ -282,6 +280,8 @@ export const PassResultPage: React.FC<PassResultPageProps> = ({
         document.fonts.load('700 16px "Yatra One"'),
         document.fonts.load('700 16px "Outfit"'),
       ]);
+
+      await new Promise((resolve) => setTimeout(resolve, 150));
     } catch (error) {
       console.warn('Font loading warning:', error);
     }
@@ -376,6 +376,10 @@ export const PassResultPage: React.FC<PassResultPageProps> = ({
       const dataUrl = await toPng(element, {
         cacheBust: true,
         pixelRatio: 2,
+        backgroundColor: '#084228',
+        width: element.scrollWidth + 32,
+        height: element.scrollHeight + 32,
+        skipAutoScale: true,
 
         filter: (node) => {
           if (
@@ -450,17 +454,14 @@ export const PassResultPage: React.FC<PassResultPageProps> = ({
       className="relative min-h-screen w-full bg-[#084228] text-white flex flex-col justify-between select-none font-sans-clean overflow-x-hidden"
     >
       {/* Background Palm Scene */}
-      <img
-        src={palmSceneImage}
-        alt="Palm tree beach artwork"
-        className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 h-[75vh] max-h-[750px] w-auto object-contain z-0 opacity-35"
-        style={{
-          maskImage:
-            'linear-gradient(to bottom, rgba(0,0,0,1) 70%, rgba(0,0,0,0) 98%)',
-          WebkitMaskImage:
-            'linear-gradient(to bottom, rgba(0,0,0,1) 70%, rgba(0,0,0,0) 98%)',
-        }}
-      />
+      <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 h-[75vh] max-h-[750px] w-auto z-0 opacity-35">
+        <img
+          src={palmSceneImage}
+          alt="Palm tree beach artwork"
+          className="h-full w-auto object-contain"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#084228]/0 via-[#084228]/20 to-[#084228]/60" />
+      </div>
 
       {/* --------------------------------------------------- */}
       {/* TOP BAR */}
