@@ -1,0 +1,6 @@
+{
+  "name": "Hacker House Pass Generator",
+  "description": "Official Hacker House Goa 2026 Builder Pass and Social Card Generator by 2:47PM Studio",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
