@@ -68,6 +68,7 @@ export const PassResultPage: React.FC<PassResultPageProps> = ({
   const [isDownloading, setIsDownloading] = useState(false);
 
   const fullPageRef = useRef<HTMLDivElement>(null);
+  const exportTargetRef = useRef<HTMLDivElement>(null);
 
   // Trigger celebratory confetti when pass is rendered
   useEffect(() => {
@@ -311,10 +312,10 @@ export const PassResultPage: React.FC<PassResultPageProps> = ({
   // ---------------------------------------------------------
 
   const handleDownloadPNG = async () => {
-    const element = fullPageRef.current;
+    const element = exportTargetRef.current ?? fullPageRef.current;
 
     if (!element) {
-      console.error('Full page element not found');
+      console.error('No export target found');
       return;
     }
 
@@ -341,6 +342,21 @@ export const PassResultPage: React.FC<PassResultPageProps> = ({
       // -------------------------------------------------------
 
       element.classList.add('exporting');
+
+      // Freeze all motion and transform-driven layout before capture.
+      // This prevents Vercel from exporting a page mid-animation, which
+      // is the main cause of render drift between local and production.
+      const motionNodes = element.querySelectorAll(
+        'div, img, svg, button, header, main, footer'
+      );
+
+      motionNodes.forEach((node) => {
+        const htmlNode = node as HTMLElement;
+        htmlNode.style.transform = 'none';
+        htmlNode.style.transition = 'none';
+        htmlNode.style.animation = 'none';
+        htmlNode.style.opacity = '1';
+      });
 
       // Force browser to apply the class
       void element.offsetHeight;
@@ -377,8 +393,8 @@ export const PassResultPage: React.FC<PassResultPageProps> = ({
         cacheBust: true,
         pixelRatio: 2,
         backgroundColor: '#084228',
-        width: element.scrollWidth + 32,
-        height: element.scrollHeight + 32,
+        width: Math.max(element.scrollWidth, 1100),
+        height: Math.max(element.scrollHeight, 700),
         skipAutoScale: true,
 
         filter: (node) => {
@@ -668,7 +684,10 @@ export const PassResultPage: React.FC<PassResultPageProps> = ({
           {/* RIGHT SIDE */}
           {/* ------------------------------------------------ */}
 
-          <div className="lg:col-span-7 flex flex-col items-center justify-center w-full">
+          <div
+            ref={exportTargetRef}
+            className="lg:col-span-7 flex flex-col items-center justify-center w-full min-h-[560px] lg:min-h-[620px]"
+          >
             {/* FRAME ONLY */}
             {viewMode === 'FRAME' && (
               <motion.div

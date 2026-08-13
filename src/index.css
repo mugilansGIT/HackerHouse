@@ -242,7 +242,12 @@
 .exporting * {
   animation: none !important;
   transition: none !important;
+  transform: none !important;
+  transform-origin: center !important;
+  filter: none !important;
+  opacity: 1 !important;
   caret-color: transparent !important;
+  will-change: auto !important;
 }
 
 
